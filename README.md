@@ -170,27 +170,29 @@ Default local addresses:
 
 ## 7. Screenshots and Demonstration
 
-Add screenshots of the running application to the repository. Suggested
-folder structure:
+The following screenshots show the main CareerTrack workflows. The image
+files are stored in the project root folder (the same folder as this
+`README.md`).
 
-``` text
-docs/
-└── screenshots/
-    ├── login.png
-    ├── register.png
-    ├── dashboard.png
-    ├── add-application.png
-    └── application-management.png
-```
+### Home Page
 
-Once the screenshots are added, include them in this section. For
-example:
+![CareerTrack Home Page](home.png)
 
-``` markdown
-![CareerTrack Login](docs/screenshots/login.png)
-![CareerTrack Dashboard](docs/screenshots/dashboard.png)
-![Add Job Application](docs/screenshots/add-application.png)
-```
+### Add Application
+
+![Add Job Application](add%20application.png)
+
+### Edit Application
+
+![Edit Job Application](edit%20application.png)
+
+### Delete Application
+
+![Delete Job Application](delete.png)
+
+### Dashboard Update
+
+![CareerTrack Dashboard](dashboard%20update.png)
 
 **Demonstration link:** A public hosted demo has not been provided. The
 application can currently be run locally using the instructions above.
