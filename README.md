@@ -176,23 +176,23 @@ files are stored in the project root folder (the same folder as this
 
 ### Home Page
 
-![CareerTrack Home Page](Screenshots/Home.png)
+![CareerTrack Home Page](Home.png)
 
 ### Add Application
 
-![Add Job Application](Screenshots/Add%20Application.png)
+![Add Job Application](Add%20Application.png)
 
 ### Edit Application
 
-![Edit Job Application](Screenshots/Edit%20Application.png)
+![Edit Job Application](Edit%20Application.png)
 
 ### Delete Application
 
-![Delete Job Application](Screenshots/Delete.png)
+![Delete Job Application](Delete.png)
 
 ### Dashboard Update
 
-![CareerTrack Dashboard](Screenshots/Dashboard.png)
+![CareerTrack Dashboard](Dashboard.png)
 
 **Demonstration link:** A public hosted demo has not been provided. The
 application can currently be run locally using the instructions above.
