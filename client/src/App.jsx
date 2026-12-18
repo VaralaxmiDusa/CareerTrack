@@ -1,130 +1,37 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BriefcaseBusiness, Plus, Search, SlidersHorizontal, TrendingUp, Send, CalendarCheck, Trophy, RefreshCw } from "lucide-react";
+import {useCallback,useEffect,useMemo,useState} from "react";
+import {Area,AreaChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis,PieChart,Pie,Cell} from "recharts";
+import {BriefcaseBusiness,Plus,Search,SlidersHorizontal,TrendingUp,Send,CalendarCheck,Trophy,RefreshCw,LogOut,Filter,ArrowUpRight,Clock3} from "lucide-react";
+import Auth from "./Auth.jsx";
 import ApplicationForm from "./components/ApplicationForm.jsx";
 import ApplicationList from "./components/ApplicationList.jsx";
-import { createApplication, fetchApplications, removeApplication, updateApplication } from "./services/api.js";
-
-const statuses = ["All statuses", "Applied", "Interview", "Assessment", "Selected", "Rejected"];
-
-export default function App() {
-  const [applications, setApplications] = useState([]);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All statuses");
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const loadApplications = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await fetchApplications();
-      setApplications(data);
-    } catch (err) {
-      setError(err.response?.data?.message || "Could not connect to the API. Check that the backend and MongoDB are running.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { loadApplications(); }, [loadApplications]);
-
-  const filtered = useMemo(() => applications.filter((app) => {
-    const matchesSearch = `${app.company} ${app.role}`.toLowerCase().includes(search.toLowerCase());
-    return matchesSearch && (status === "All statuses" || app.status === status);
-  }), [applications, search, status]);
-
-  const stats = useMemo(() => ({
-    total: applications.length,
-    applied: applications.filter((a) => a.status === "Applied").length,
-    interviews: applications.filter((a) => a.status === "Interview" || a.status === "Assessment").length,
-    selected: applications.filter((a) => a.status === "Selected").length
-  }), [applications]);
-
-  function openCreate() { setEditing(null); setShowForm(true); }
-  function openEdit(app) { setEditing(app); setShowForm(true); }
-
-  async function saveApplication(payload) {
-    setSaving(true);
-    setError("");
-    try {
-      if (editing) {
-        await updateApplication(editing._id, payload);
-        setNotice("Application updated successfully.");
-      } else {
-        await createApplication(payload);
-        setNotice("Application added successfully.");
-      }
-      setShowForm(false);
-      setEditing(null);
-      await loadApplications();
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to save application.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function deleteApplication(app) {
-    if (!window.confirm(`Delete the application for ${app.company}?`)) return;
-    try {
-      await removeApplication(app._id);
-      setNotice("Application deleted.");
-      await loadApplications();
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to delete application.");
-    }
-  }
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 3000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-
-  return (
-    <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#"><span className="brand-icon"><BriefcaseBusiness size={20} /></span><span>career<span className="brand-accent">track</span></span></a>
-        <div className="sidebar-label">WORKSPACE</div>
-        <div className="nav-item active"><span className="nav-dot" />Overview</div>
-        <div className="sidebar-tip"><div className="tip-icon"><TrendingUp size={18} /></div><strong>Keep moving forward.</strong><p>Every application is a step closer to your next opportunity.</p></div>
-        <div className="sidebar-footer"><div className="avatar">CT</div><div><strong>My workspace</strong><small>Personal tracker</small></div></div>
-      </aside>
-
-      <main className="main-content">
-        <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</span><div className="avatar small-avatar">CT</div></div></header>
-        <section className="page-heading"><div><p className="eyebrow">YOUR CAREER, ORGANIZED</p><h1>Application overview</h1><p className="subtitle">Keep track of every opportunity, all in one place.</p></div><button className="button button-primary" onClick={openCreate}><Plus size={17} />Add application</button></section>
-
-        {error && <div className="alert alert-error"><span>{error}</span><button onClick={() => setError("")}>Dismiss</button></div>}
-        {notice && <div className="alert alert-success">{notice}</div>}
-
-        <section className="stats-grid">
-          <StatCard title="Total applications" value={stats.total} icon={<BriefcaseBusiness />} tone="blue" caption="All opportunities tracked" />
-          <StatCard title="Awaiting response" value={stats.applied} icon={<Send />} tone="violet" caption="Applications submitted" />
-          <StatCard title="In progress" value={stats.interviews} icon={<CalendarCheck />} tone="amber" caption="Interviews & assessments" />
-          <StatCard title="Offers received" value={stats.selected} icon={<Trophy />} tone="green" caption="Successful outcomes" />
-        </section>
-
-        <section className="list-section">
-          <div className="section-heading"><div><h2>Your applications</h2><p>{filtered.length} {filtered.length === 1 ? "opportunity" : "opportunities"} shown</p></div><button className="icon-button refresh-button" onClick={loadApplications} aria-label="Refresh applications"><RefreshCw size={17} /></button></div>
-          <div className="toolbar">
-            <div className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search company or role..." /></div>
-            <div className="filter-box"><SlidersHorizontal size={16} /><select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">{statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
-          </div>
-          <ApplicationList applications={filtered} onEdit={openEdit} onDelete={deleteApplication} loading={loading} />
-        </section>
-        <footer className="page-footer">CareerTrack <span>·</span> Built to keep your career journey on track.</footer>
-      </main>
-
-      {showForm && <ApplicationForm initialData={editing} onClose={() => { setShowForm(false); setEditing(null); }} onSave={saveApplication} saving={saving} />}
-    </div>
-  );
+import {createApplication,fetchApplications,removeApplication,updateApplication} from "./services/api.js";
+const statuses=["All statuses","Applied","Interview","Assessment","Selected","Rejected"];
+const tones=["#6678df","#9a78d5","#e4a64d","#42a883","#df7777"];
+export default function App(){
+ const [user,setUser]=useState(()=>{try{return JSON.parse(localStorage.getItem("careertrack_user")||"null")}catch{return null}});
+ const [apps,setApps]=useState([]),[search,setSearch]=useState(""),[status,setStatus]=useState("All statuses"),[sort,setSort]=useState("newest");
+ const [showForm,setShowForm]=useState(false),[editing,setEditing]=useState(null),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const authenticated=(u)=>{localStorage.setItem("careertrack_user",JSON.stringify(u));setUser(u);};
+ const logout=()=>{localStorage.removeItem("careertrack_token");localStorage.removeItem("careertrack_user");setUser(null);setApps([]);};
+ const load=useCallback(async()=>{if(!user)return;setLoading(true);setError("");try{setApps(await fetchApplications());}catch(e){if(e.response?.status===401)logout();else setError(e.response?.data?.message||"Could not load applications.");}finally{setLoading(false);}},[user]);
+ useEffect(()=>{load();},[load]);
+ useEffect(()=>{if(notice){const t=setTimeout(()=>setNotice(""),3200);return()=>clearTimeout(t);}},[notice]);
+ const filtered=useMemo(()=>apps.filter(a=>`${a.company} ${a.role} ${a.location||""}`.toLowerCase().includes(search.toLowerCase())&&(status==="All statuses"||a.status===status)).sort((a,b)=>sort==="oldest"?new Date(a.appliedDate)-new Date(b.appliedDate):new Date(b.appliedDate)-new Date(a.appliedDate)),[apps,search,status,sort]);
+ const counts=useMemo(()=>statuses.slice(1).map((s,i)=>({name:s,value:apps.filter(a=>a.status===s).length,fill:tones[i]})),[apps]);
+ const stats={total:apps.length,applied:apps.filter(a=>a.status==="Applied").length,interviews:apps.filter(a=>["Interview","Assessment"].includes(a.status)).length,offers:apps.filter(a=>a.status==="Selected").length,rejected:apps.filter(a=>a.status==="Rejected").length};
+ const trend=useMemo(()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return{day:d.toLocaleDateString(undefined,{weekday:"short"}),count:apps.filter(a=>new Date(a.appliedDate).toDateString()===d.toDateString()).length};}),[apps]);
+ async function save(payload){setSaving(true);setError("");try{if(editing){await updateApplication(editing._id,payload);setNotice("Application updated.");}else{await createApplication(payload);setNotice("Application added.");}setShowForm(false);setEditing(null);await load();}catch(e){setError(e.response?.data?.message||"Unable to save.");}finally{setSaving(false);}}
+ async function del(app){if(!confirm(`Delete ${app.role} at ${app.company}?`))return;try{await removeApplication(app._id);setNotice("Application deleted.");await load();}catch(e){setError(e.response?.data?.message||"Unable to delete.");}}
+ if(!user)return <Auth onAuthenticated={authenticated}/>;
+ return <div className="app-shell"><aside className="sidebar"><a className="brand" href="#"><span className="brand-icon"><BriefcaseBusiness size={20}/></span><span>career<span className="brand-accent">track</span></span></a><div className="sidebar-label">WORKSPACE</div><div className="nav-item active"><span className="nav-dot"/>Overview</div><div className="sidebar-tip"><div className="tip-icon"><TrendingUp size={18}/></div><strong>Small steps. Big outcomes.</strong><p>Stay consistent. Your next opportunity could be one application away.</p></div><div className="sidebar-footer"><div className="avatar">{user.name?.slice(0,1).toUpperCase()}</div><div className="profile-copy"><strong>{user.name}</strong><small>{user.email}</small></div><button className="icon-button logout" onClick={logout} title="Sign out"><LogOut size={16}/></button></div></aside>
+ <main className="main-content"><header className="topbar"><div className="breadcrumb">Workspace <span>/</span> Overview</div><div className="topbar-right"><span className="today-label">{new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}</span><div className="avatar small-avatar">{user.name?.slice(0,1).toUpperCase()}</div></div></header>
+ <section className="page-heading"><div><p className="eyebrow">YOUR CAREER, ORGANIZED</p><h1>Good to see you, {user.name?.split(" ")[0]}.</h1><p className="subtitle">A clear view of every opportunity you're pursuing.</p></div><button className="button button-primary" onClick={()=>{setEditing(null);setShowForm(true);}}><Plus size={17}/>Add application</button></section>
+ {error&&<div className="alert alert-error"><span>{error}</span><button onClick={()=>setError("")}>Dismiss</button></div>}{notice&&<div className="alert alert-success">{notice}</div>}
+ <section className="stats-grid"><Stat title="Total applications" value={stats.total} icon={<BriefcaseBusiness/>} tone="blue" caption="All opportunities"/><Stat title="Awaiting response" value={stats.applied} icon={<Send/>} tone="violet" caption="Submitted applications"/><Stat title="In progress" value={stats.interviews} icon={<CalendarCheck/>} tone="amber" caption="Interviews & assessments"/><Stat title="Offers received" value={stats.offers} icon={<Trophy/>} tone="green" caption="Successful outcomes"/></section>
+ <section className="analytics-grid"><article className="panel chart-panel"><div className="section-heading"><div><h2>Application activity</h2><p>Applications by submission date · last 7 days</p></div><span className="chart-icon"><TrendingUp size={17}/></span></div><div className="chart-area"><ResponsiveContainer width="100%" height="100%"><AreaChart data={trend}><defs><linearGradient id="fillTrend" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7184e7" stopOpacity={.28}/><stop offset="95%" stopColor="#7184e7" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf0f5"/><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#929bad"}}/><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{fontSize:11,fill:"#929bad"}} width={25}/><Tooltip/><Area type="monotone" dataKey="count" name="Applications" stroke="#7184e7" strokeWidth={2.5} fill="url(#fillTrend)"/></AreaChart></ResponsiveContainer></div></article>
+ <article className="panel status-panel"><div className="section-heading"><div><h2>Status breakdown</h2><p>Where your applications stand</p></div></div><div className="donut-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={counts.filter(x=>x.value>0)} dataKey="value" nameKey="name" innerRadius={54} outerRadius={76} paddingAngle={3}>{counts.filter(x=>x.value>0).map(x=><Cell key={x.name} fill={x.fill}/>)}</Pie><Tooltip/></PieChart></ResponsiveContainer><div className="donut-center"><strong>{stats.total}</strong><span>Total</span></div></div><div className="legend">{counts.map(x=><span key={x.name}><i style={{background:x.fill}}/>{x.name}<b>{x.value}</b></span>)}</div></article></section>
+ <section className="list-section"><div className="section-heading"><div><h2>Your applications</h2><p>{filtered.length} of {apps.length} opportunities shown</p></div><button className="icon-button refresh-button" onClick={load} aria-label="Refresh"><RefreshCw size={17}/></button></div><div className="toolbar"><div className="search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search company, role or location..."/></div><div className="filter-box"><Filter size={16}/><select value={status} onChange={e=>setStatus(e.target.value)}>{statuses.map(s=><option key={s}>{s}</option>)}</select></div><div className="filter-box"><SlidersHorizontal size={16}/><select value={sort} onChange={e=>setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div></div><ApplicationList applications={filtered} onEdit={a=>{setEditing(a);setShowForm(true);}} onDelete={del} loading={loading}/></section>
+ <footer className="page-footer">CareerTrack <span>·</span> Built to keep your career journey on track.</footer></main>
+ {showForm&&<ApplicationForm initialData={editing} onClose={()=>{setShowForm(false);setEditing(null);}} onSave={save} saving={saving}/>}</div>;
 }
-
-function StatCard({ title, value, icon, tone, caption }) {
-  return <article className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><p>{title}</p><strong>{value}</strong><small>{caption}</small></article>;
-}
+function Stat({title,value,icon,tone,caption}){return <article className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><p>{title}</p><strong>{value}</strong><small>{caption}</small></article>;}

@@ -1,84 +1,77 @@
-# CareerTrack – Job Application Tracker
+# CareerTrack — Job Application Management System
 
-A beginner-friendly MERN application for tracking job applications, interview progress, and outcomes.
+A full-stack MERN application to organize job applications, track interview progress, and understand your job search through dashboard analytics.
 
 ## Features
-- Create, view, edit, and delete job applications
-- Track status: Applied, Interview, Assessment, Selected, Rejected
-- Search by company or role and filter by status
-- Dashboard statistics
-- MongoDB persistence through Express REST APIs
-- Form validation and API error handling
+- Secure account registration and login (bcrypt password hashing + JWT sessions)
+- Private, user-scoped application records
+- Create, read, update and delete applications
+- Search by company, role or location; filter by status; sort by date
+- Dashboard KPIs and status/activity charts
+- Track job URL, recruiter/contact, follow-up date, notes, location, job type and package
+- Responsive interface for desktop and mobile
+- Health-check endpoint and environment-based configuration
 
-## Tech stack
-React + Vite, Node.js, Express, MongoDB, Mongoose, Axios.
+## Stack
+React 18, Vite, Recharts, Axios, Node.js, Express, MongoDB, Mongoose, JWT, bcryptjs.
 
 ## Requirements
-- Node.js 18+ and npm
-- MongoDB Atlas account or a local MongoDB server
+Node.js 18+, npm, and MongoDB local or Atlas.
 
-## 1. Configure the backend
-```bash
-cd server
-npm install
-```
-Copy `.env.example` to `.env` and set `MONGO_URI`. Example:
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/careertrack
-CLIENT_URL=http://localhost:5173
-```
-For MongoDB Atlas, use your Atlas connection string instead.
+## Run locally
+1. Open a terminal in the `CareerTrack` project root.
+2. Install dependencies once:
+   ```bash
+   cd server && npm install
+   cd ../client && npm install
+   ```
+3. Copy `server/.env.example` to `server/.env` and set a unique long `JWT_SECRET` and your `MONGO_URI`.
+4. Copy `client/.env.example` to `client/.env` only if your API URL differs from the default.
+5. From the project root, run `start.bat` on Windows. Or run `npm run dev` in separate `server` and `client` terminals.
+6. Open http://localhost:5173 and create your account.
 
-Start the backend:
-```bash
-npm run dev
-```
-The API runs at `http://localhost:5000`.
+## Environment variables
+Backend:
+- `PORT` — API port (default 5000)
+- `MONGO_URI` — MongoDB connection string
+- `JWT_SECRET` — long, random secret used to sign sessions
+- `CLIENT_URL` — allowed frontend origin (comma-separated origins supported)
 
-## 2. Configure the frontend
-Open a second terminal:
-```bash
-cd client
-npm install
-npm run dev
-```
-Open the Vite URL shown in the terminal (normally `http://localhost:5173`).
+Frontend:
+- `VITE_API_URL` — API base URL (default `http://localhost:5000/api`)
 
-## API endpoints
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/applications` | List applications; optional `?status=Applied&search=Google` |
-| GET | `/api/applications/:id` | Get one application |
-| POST | `/api/applications` | Create application |
-| PUT | `/api/applications/:id` | Update application |
-| DELETE | `/api/applications/:id` | Delete application |
-| GET | `/api/health` | Health check |
+Never commit `.env` files or production secrets.
 
-### Example POST body
-```json
-{
-  "company": "Frigga Cloud",
-  "role": "Software Developer Intern",
-  "status": "Applied",
-  "location": "Hyderabad",
-  "jobType": "Internship",
-  "package": "To be discussed",
-  "appliedDate": "2026-12-18",
-  "notes": "MERN practical assessment"
-}
-```
+## API
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | No | Health check |
+| POST | `/api/auth/register` | No | Create account |
+| POST | `/api/auth/login` | No | Sign in |
+| GET | `/api/auth/me` | Yes | Current account |
+| GET/POST | `/api/applications` | Yes | List/create own applications |
+| GET/PUT/DELETE | `/api/applications/:id` | Yes | Read/update/delete own application |
+
+## Deploy
+- Deploy the Express server on Render, Railway or another Node host.
+- Provision MongoDB Atlas and set `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL`.
+- Deploy the Vite client on Vercel or Netlify and set `VITE_API_URL` to the deployed API `/api` URL.
+- Add the deployed frontend origin to `CLIENT_URL`.
+- Use HTTPS and a strong production JWT secret. Do not use local MongoDB in production.
+
+## Important migration note
+On the first account registration against an existing local database, legacy application records without an owner are assigned to that first account so existing demo data remains visible. New records are isolated by account.
 
 ## Project structure
 ```text
 CareerTrack/
-├── client/                 # React frontend
+├── client/                 # React + Vite frontend
 │   └── src/
 │       ├── components/
 │       ├── services/
 │       ├── App.jsx
-│       └── App.css
-└── server/                 # Express backend
+│       └── Auth.jsx
+└── server/                 # Express API
     ├── config/
     ├── controllers/
     ├── middleware/
@@ -86,32 +79,3 @@ CareerTrack/
     ├── routes/
     └── server.js
 ```
-
-## Testing checklist
-- Add an application with valid details.
-- Try submitting without a company or role; validation should stop it.
-- Edit an existing application and confirm the change persists after refresh.
-- Change status and use the status filter.
-- Search by company and role.
-- Delete an application and confirm it disappears.
-- Stop MongoDB or use an invalid connection string and verify the server reports a database error.
-
-## Code0 development log
-Complete this section with your actual Code0 sessions while developing. Do not claim activities that were not performed.
-
-| Activity | What Code0 helped with | What I independently verified | Outcome |
-|---|---|---|---|
-| 1. Project understanding | [Fill in] | [Fill in] | [Fill in] |
-| 2. API implementation | [Fill in] | [Fill in] | [Fill in] |
-| 3. React components | [Fill in] | [Fill in] | [Fill in] |
-| 4. Debugging/refactoring | [Fill in] | [Fill in] | [Fill in] |
-| 5. Testing | [Fill in] | [Fill in] | [Fill in] |
-
-## Known limitations
-- No user authentication; this starter is intended as a single-user local demo.
-- No deployment configuration has been added yet.
-- Package is stored as a text field and is not normalized to a currency.
-- Add authentication and authorization before using this with multiple real users.
-
-## Screenshots / demo
-Add screenshots after running the application, then link them here.

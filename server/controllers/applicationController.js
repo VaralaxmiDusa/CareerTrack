@@ -1,89 +1,39 @@
 import mongoose from "mongoose";
 import Application from "../models/Application.js";
-
-const validStatuses = ["Applied", "Interview", "Assessment", "Selected", "Rejected"];
-
-export async function getApplications(req, res, next) {
-  try {
-    const filter = {};
-    if (req.query.status && validStatuses.includes(req.query.status)) {
-      filter.status = req.query.status;
-    }
-    if (req.query.search) {
-      const search = req.query.search.trim();
-      filter.$or = [
-        { company: { $regex: search, $options: "i" } },
-        { role: { $regex: search, $options: "i" } }
-      ];
-    }
-    const applications = await Application.find(filter).sort({ createdAt: -1 });
-    res.json({ success: true, count: applications.length, data: applications });
-  } catch (error) {
-    next(error);
-  }
+const statuses=["Applied","Interview","Assessment","Selected","Rejected"];
+const validId=(id)=>mongoose.isValidObjectId(id);
+export async function getApplications(req,res,next) {
+ try {
+  const filter={user:req.user._id};
+  if(req.query.status && statuses.includes(req.query.status)) filter.status=req.query.status;
+  if(req.query.search?.trim()) { const q=req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); filter.$or=[{company:{$regex:q,$options:"i"}},{role:{$regex:q,$options:"i"}},{location:{$regex:q,$options:"i"}}]; }
+  const data=await Application.find(filter).sort({appliedDate:-1,createdAt:-1});
+  res.json({success:true,count:data.length,data});
+ } catch(e){next(e);}
 }
-
-export async function getApplication(req, res, next) {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ success: false, message: "Invalid application ID." });
-    }
-    const application = await Application.findById(req.params.id);
-    if (!application) {
-      return res.status(404).json({ success: false, message: "Application not found." });
-    }
-    res.json({ success: true, data: application });
-  } catch (error) {
-    next(error);
-  }
+export async function getApplication(req,res,next) {
+ try { if(!validId(req.params.id)) return res.status(400).json({success:false,message:"Invalid application ID."});
+ const data=await Application.findOne({_id:req.params.id,user:req.user._id});
+ if(!data) return res.status(404).json({success:false,message:"Application not found."});
+ res.json({success:true,data}); } catch(e){next(e);}
 }
-
-export async function createApplication(req, res, next) {
-  try {
-    const { company, role } = req.body;
-    if (!company?.trim() || !role?.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Company and role are required."
-      });
-    }
-    const application = await Application.create(req.body);
-    res.status(201).json({ success: true, data: application });
-  } catch (error) {
-    next(error);
-  }
+export async function createApplication(req,res,next) {
+ try { const {company,role}=req.body;
+ if(!company?.trim()||!role?.trim()) return res.status(400).json({success:false,message:"Company and role are required."});
+ const {user:_,...payload}=req.body;
+ const data=await Application.create({...payload,user:req.user._id});
+ res.status(201).json({success:true,data}); } catch(e){next(e);}
 }
-
-export async function updateApplication(req, res, next) {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ success: false, message: "Invalid application ID." });
-    }
-    const application = await Application.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      { new: true, runValidators: true }
-    );
-    if (!application) {
-      return res.status(404).json({ success: false, message: "Application not found." });
-    }
-    res.json({ success: true, data: application });
-  } catch (error) {
-    next(error);
-  }
+export async function updateApplication(req,res,next) {
+ try { if(!validId(req.params.id)) return res.status(400).json({success:false,message:"Invalid application ID."});
+ const {user:_,...payload}=req.body;
+ const data=await Application.findOneAndUpdate({_id:req.params.id,user:req.user._id},payload,{new:true,runValidators:true});
+ if(!data) return res.status(404).json({success:false,message:"Application not found."});
+ res.json({success:true,data}); } catch(e){next(e);}
 }
-
-export async function deleteApplication(req, res, next) {
-  try {
-    if (!mongoose.isValidObjectId(req.params.id)) {
-      return res.status(400).json({ success: false, message: "Invalid application ID." });
-    }
-    const application = await Application.findByIdAndDelete(req.params.id);
-    if (!application) {
-      return res.status(404).json({ success: false, message: "Application not found." });
-    }
-    res.json({ success: true, message: "Application deleted successfully." });
-  } catch (error) {
-    next(error);
-  }
+export async function deleteApplication(req,res,next) {
+ try { if(!validId(req.params.id)) return res.status(400).json({success:false,message:"Invalid application ID."});
+ const data=await Application.findOneAndDelete({_id:req.params.id,user:req.user._id});
+ if(!data) return res.status(404).json({success:false,message:"Application not found."});
+ res.json({success:true,message:"Application deleted."}); } catch(e){next(e);}
 }
