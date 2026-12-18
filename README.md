@@ -180,7 +180,7 @@ files are stored in the project root folder (the same folder as this
 
 ### Add Application
 
-![Add Job Application](Screenshots/Add%20Application.png)
+![Add Job Application]("C:\Users\varal\Downloads\CareerTrack-Complete\CareerTrack\Screenshots\Add Application.png")
 
 ### Edit Application
 
